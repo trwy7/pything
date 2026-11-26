@@ -21,7 +21,7 @@ from jinja2 import ChoiceLoader, Environment, FileSystemLoader
 
 if TYPE_CHECKING:
     from .app import App
-    from .websocket import Client
+    from .client_websocket import Client
 
 truststore.inject_into_ssl()
 

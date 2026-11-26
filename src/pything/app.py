@@ -12,12 +12,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from . import state
+from .client_websocket import socket
 from .settings import ElementSetting, Setting
 from .web import Blueprint
-from .websocket import socket
 
 if TYPE_CHECKING:
-    from .websocket import Client
+    from .client_websocket import Client
 
 APP_ID_REGEX = re.compile(r"^[a-zA-Z0-9_]+$")
 

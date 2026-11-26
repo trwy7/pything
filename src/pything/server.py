@@ -11,6 +11,13 @@ from email.policy import default as email_policy
 from http.server import BaseHTTPRequestHandler
 
 from . import state
+from .client_websocket import (
+    Client,
+    WSConnection,
+    _run_settings_ws_connection,
+    _run_ws_connection,
+    _ws_accept_key,
+)
 from .web import (
     FileMultiDict,
     MultiDict,
@@ -20,13 +27,6 @@ from .web import (
     _get_request,
     _serve_static,
     _set_current_app,
-)
-from .websocket import (
-    Client,
-    WSConnection,
-    _run_settings_ws_connection,
-    _run_ws_connection,
-    _ws_accept_key,
 )
 
 

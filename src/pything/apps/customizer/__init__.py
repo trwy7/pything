@@ -1,6 +1,6 @@
 from pything.app import App
+from pything.client_websocket import socket
 from pything.settings import IntegerSetting
-from pything.websocket import socket
 
 app = App(
     [

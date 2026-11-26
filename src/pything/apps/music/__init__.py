@@ -4,9 +4,9 @@ import threading
 import time
 
 from pything.app import App
+from pything.client_websocket import socket
 from pything.settings import BooleanSetting, SelectSetting
 from pything.web import render_template
-from pything.websocket import socket
 
 from .types import playback
 

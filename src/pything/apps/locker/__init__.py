@@ -4,7 +4,7 @@ import sys
 import threading
 
 from pything.app import App
-from pything.websocket import socket
+from pything.client_websocket import socket
 
 app = App([])
 

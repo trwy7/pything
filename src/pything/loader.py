@@ -13,11 +13,11 @@ from http.server import ThreadingHTTPServer
 from typing import Any
 
 from . import state
+from .client_websocket import socket
 from .depends import install_app_requirements
 from .discovery import discover_apps, enabled_apps, overwritten_apps
 from .server import Handler
 from .web import Blueprint, _register_blueprint_routes
-from .websocket import socket
 
 
 def clock_thread() -> None:
