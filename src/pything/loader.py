@@ -173,8 +173,8 @@ def main() -> None:
     for app_id in enabled:
         try:
             import_app(manifests[app_id]["directory"])
-        except Exception as e:
-            state.logger.error("Error importing app %s, pything may be in a degraded state: %s", app_id, e)
+        except Exception:
+            state.logger.exception("Error importing app %s, pything may be in a degraded state", app_id)
             continue
 
     # Sort apps dict in place: other modules hold a reference to state.apps,
