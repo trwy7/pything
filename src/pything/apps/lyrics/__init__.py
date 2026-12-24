@@ -204,7 +204,7 @@ def _fetch_lrcred(cpbs) -> list[dict] | None:
                 )
         if not isrc:
             app.logger.debug(
-                "No ISRC found on musicbrainz for '%s': %s",
+                "No ISRC found on lrc.red for '%s': %s",
                 cpbs.title,
                 mb_response.text,
             )
