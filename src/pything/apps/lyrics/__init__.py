@@ -177,48 +177,29 @@ def _fetch_lrcred(cpbs) -> list[dict] | None:
     )
     try:
         if not isrc:
-            # Search musicbrainz for the ISRC if not available from the provider
-            app.logger.debug("Searching MusicBrainz for ISRC of '%s'", cpbs.title)
-            title = re.sub(
-                r"\s*(?:\([^)]*\)|\[[^]]*\]|(?:feat\.?|ft\.?|featuring)\s+.*)$",  # very ai regex to hopefully detect patterns that musicbrainz misses
-                "",
-                cpbs.title,
-                flags=re.IGNORECASE,
-            ).strip()
-            query = [
-                f'recording:"{title}"',
-                f'release:"{cpbs.album.title}"',
-                f'artist:"{cpbs.artists[0].name}"',
-                "NOT comment:instrumental",
-                "NOT disambiguation:instrumental",
-                "NOT secondarytype:karaoke",
-                f"dur:[{cpbs.duration - 5000} TO {cpbs.duration + 5000}]",
-            ]
-            mb_query = " AND ".join(query)
-            app.logger.debug("MusicBrainz query: %s", mb_query)
+            # TODO: Cache ISRC lookups and move this into a seperate app so apps that also require ISRCs can use it without duplicating the logic.
+            # Search lrc.red for the ISRC if not available from the provider
+            app.logger.debug("Searching lrc.red for ISRC of '%s'", cpbs.title)
             mb_response = requests.get(
-                "https://musicbrainz.org/ws/2/recording",
-                params={"query": mb_query, "fmt": "json"},
+                "https://lrc.red/search.json",
+                params={"q": f"{cpbs.title} {cpbs.artists[0].name}"},
                 headers=headers,
                 timeout=10,
             )
             if mb_response.status_code == 200:
                 mb_data = mb_response.json()
-                for rec in mb_data.get("recordings", []):
-                    isrcs = rec.get("isrcs")
-                    if isrcs:
-                        isrc = isrcs[0]
-                        app.logger.debug(
-                            "Found ISRC '%s' for '%s' on MusicBrainz",
-                            isrc,
-                            rec.get("title", "<unknown>"),
-                        )
-                        break
+                if mb_data.get("hits"):
+                    for hit in mb_data["hits"]:
+                        if hit.get("isrc") and hit['title'] == cpbs.title and cpbs.artists[0].name in hit['artist'] and abs(hit['duration'] - cpbs.duration / 1000) <= 2: # TODO: include album name at some point # FIXME: this artist match is not very good
+                                app.logger.debug(
+                                    "Found ISRC %s for '%s' on lrc.red", isrc, cpbs.title
+                                )
+                                isrc = hit["isrc"]
+                                break
             else:
                 app.logger.warning(
-                    "MusicBrainz request failed for '%s': %s %s",
+                    "Could not search lrc.red for ISRC of '%s': %s",
                     cpbs.title,
-                    mb_response.status_code,
                     mb_response.text,
                 )
         if not isrc:
