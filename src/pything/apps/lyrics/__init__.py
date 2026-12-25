@@ -190,7 +190,7 @@ def _fetch_lrcred(cpbs) -> list[dict] | None:
                 mb_data = mb_response.json()
                 if mb_data.get("hits"):
                     for hit in mb_data["hits"]:
-                        if hit.get("isrc") and hit['title'] == cpbs.title and cpbs.artists[0].name in hit['artist'] and abs(hit['duration'] - cpbs.duration / 1000) <= 2: # TODO: include album name at some point # FIXME: this artist match is not very good
+                        if hit.get("isrc") and hit['title'].split(' - ')[0].split(' (')[0] == cpbs.title.split(' - ')[0].split(' (')[0] and cpbs.artists[0].name in hit['artist'] and abs(hit['duration'] - cpbs.duration / 1000) <= 2: # TODO: include album name at some point # FIXME: this artist match is not very good
                                 app.logger.debug(
                                     "Found ISRC %s for '%s' on lrc.red", isrc, cpbs.title
                                 )
