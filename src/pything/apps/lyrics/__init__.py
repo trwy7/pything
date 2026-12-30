@@ -286,14 +286,16 @@ def get_current_lrc() -> list[tuple[int, str]] | list[str] | list[dict] | str:
             )
 
         app.logger.debug("Fetching LRCLIB lyrics for '%s'", cpbs.title)
+        params = {
+            "track_name": cpbs.title,
+            "artist_name": cpbs.artists[0].name,
+            "album_name": cpbs.album.title,
+            "duration": int(cpbs.duration / 1000),
+        }
+        app.logger.debug("LRCLIB request params: %s", params)
         req = requests.get(
             f"{app.settings['base_url'].get_value()}/api/get",
-            params={
-                "track_name": cpbs.title,
-                "artist_name": cpbs.artists[0].name,
-                "album_name": cpbs.album.title,
-                "duration": int(cpbs.duration / 1000),
-            },
+            params=params,
             headers={"User-Agent": USER_AGENT},
         )
         app.logger.debug(
@@ -307,17 +309,9 @@ def get_current_lrc() -> list[tuple[int, str]] | list[str] | list[dict] | str:
                 current_source = None
                 _send_lyrics(message)
             return message
-        if req.status_code == 404:
-            message = (
-                f"Could not find lyrics for '{cpbs.title}' by '{cpbs.artists[0].name}'"
-            )
-            app.logger.debug("%s: %s", message, req.status_code)
-            if playback.song and cpbs.id == playback.song.id:
-                current_lrc = (cpbs.id, message)
-                current_source = None
-                _send_lyrics(message)
-            return message
-        if req.status_code != 200:
+
+        match = None
+        if req.status_code not in [200, 404]:
             message = (
                 f"Failed to get lyrics for '{cpbs.title}' by '{cpbs.artists[0].name}'"
             )
@@ -334,8 +328,102 @@ def get_current_lrc() -> list[tuple[int, str]] | list[str] | list[dict] | str:
                 _send_lyrics(message)
             attempt_again = True
             return message
+        if req.status_code == 404:
+            app.logger.debug(
+                "LRCLIB exact match returned 404 for '%s', falling back to loose search",
+                cpbs.title,
+            )
+            search_req = requests.get(
+                f"{app.settings['base_url'].get_value()}/api/search",
+                params={
+                    "track_name": cpbs.title,
+                    "artist_name": cpbs.artists[0].name,
+                    "album_name": cpbs.album.title,
+                },
+                headers={"User-Agent": USER_AGENT},
+            )
+            if search_req.status_code == 429:
+                message = f"Rate limited while searching lyrics for '{cpbs.title}' by '{cpbs.artists[0].name}'"
+                app.logger.warning("%s: %s", message, search_req.status_code)
+                if playback.song and cpbs.id == playback.song.id:
+                    current_lrc = (cpbs.id, message)
+                    current_source = None
+                    _send_lyrics(message)
+                return message
+
+            if search_req.status_code == 200:
+                target_title = cpbs.title.split(" - ")[0].split(" (")[0]
+                target_album = cpbs.album.title.split(" - ")[0].split(" (")[0]
+                target_artist = cpbs.artists[0].name
+                target_duration = cpbs.duration / 1000
+
+                for hit in search_req.json():
+                    hit_title = hit.get("trackName", "").split(" - ")[0].split(" (")[0]
+                    hit_album = hit.get("albumName", "").split(" - ")[0].split(" (")[0]
+                    hit_artist = hit.get("artistName", "")
+                    hit_duration = hit.get("duration")
+
+                    if (
+                        hit_title == target_title
+                        and target_artist in hit_artist # good enough
+                        and hit_album == target_album
+                        and hit_duration is not None
+                        and abs(hit_duration - target_duration) <= 2
+                    ):
+                        app.logger.debug(
+                            "Found matching LRCLIB hit for '%s': "
+                            "title=%r (target %r), artist=%r (target %r), "
+                            "album=%r (target %r), duration=%r (target %r)",
+                            cpbs.title,
+                            hit_title,
+                            target_title,
+                            hit_artist,
+                            target_artist,
+                            hit_album,
+                            target_album,
+                            hit_duration,
+                            target_duration,
+                        )
+                        match = hit
+                        break
+                    else:
+                        duration_matches = (
+                            hit_duration is not None
+                            and abs(hit_duration - target_duration) <= 2
+                        )
+                        app.logger.debug(
+                            "LRCLIB hit did not match '%s': "
+                            "title_match=%s (hit %r, target %r), "
+                            "artist_match=%s (hit %r, target %r), "
+                            "album_match=%s (hit %r, target %r), "
+                            "duration_match=%s (hit %r, target %r)",
+                            cpbs.title,
+                            hit_title == target_title,
+                            hit_title,
+                            target_title,
+                            target_artist in hit_artist,
+                            hit_artist,
+                            target_artist,
+                            hit_album == target_album,
+                            hit_album,
+                            target_album,
+                            duration_matches,
+                            hit_duration,
+                            target_duration,
+                        )
+
+            if not match:
+                message = (
+                    f"No matching lyrics for '{cpbs.title}' by '{cpbs.artists[0].name}'"
+                )
+                app.logger.debug("%s: %s", message, search_req.status_code)
+                if playback.song and cpbs.id == playback.song.id:
+                    current_lrc = (cpbs.id, message)
+                    current_source = None
+                    _send_lyrics(message)
+                return message
         app.logger.debug("Parsing LRCLIB response for '%s'", cpbs.title)
-        data = req.json()
+        data = match if match is not None else req.json()
         if data.get("syncedLyrics"):
             app.logger.debug("Found synced lyrics for song '%s'", cpbs.title)
             lyr = parse_lrc(data["syncedLyrics"].splitlines())
