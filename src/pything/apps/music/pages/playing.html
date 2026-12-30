@@ -1,23 +1,113 @@
 {% extends "templates/app.html" %}
 {% block head %}
 <style>
-    /* Layout was AI assisted */
+    * {
+        box-sizing: border-box;
+    }
+
+    html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+    }
+
     #song {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 75%;
-        padding: 24px;
-        border: 2px solid hsla(var(--custom-hue, 151), 100%, 93%, 0.6);
-        border-radius: 24px;
-        box-shadow: 0 10px 30px hsl(var(--custom-hue, 151), 100%, 80%, 0.08);
+        width: 100%;
+        height: 100%;
+        padding: 34px 36px 26px;
+        display: none;
         flex-direction: column;
-        justify-content: center;
+        justify-content: space-between;
     }
 
     #innersong {
+        flex: 1 1 auto;
+        min-height: 0;
         display: flex;
+        align-items: center;
+        justify-content: flex-start;
+    }
+
+    #song.no-art #innersong {
+        justify-content: center;
+    }
+
+    #art {
+        width: 250px;
+        height: auto;
+        max-height: 250px;
+        flex-shrink: 0;
+        align-self: center;
+        object-fit: contain;
+        border-radius: 16px;
+        border: 2px solid hsl(var(--custom-hue, 151), 100%, 85%);
+    }
+
+    #art[hidden] {
+        display: none;
+    }
+
+    #details {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding-left: 30px;
+        text-align: left;
+    }
+
+    #song.no-art #details {
+        padding-left: 0;
+        text-align: center;
+        align-items: center;
+        max-width: 680px;
+    }
+
+    #title {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-size: 38px;
+        font-weight: 800;
+        line-height: 1.12;
+        letter-spacing: -0.5px;
+        color: hsl(var(--custom-hue, 151), 100%, 85%);
+        word-break: break-word;
+    }
+
+    #artists {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-top: 10px;
+        font-size: 24px;
+        font-weight: 600;
+        line-height: 1.2;
+        opacity: 0.8;
+        word-break: break-word;
+    }
+
+    #album {
+        margin-top: 6px;
+        font-size: 19px;
+        opacity: 0.6;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 100%;
+    }
+
+    .playbar-wrap {
+        flex: 0 0 auto;
+        height: 24px;
+        margin-top: 18px;
+        display: flex;
+        align-items: flex-end;
     }
 
     #music-playbar {
@@ -25,8 +115,7 @@
         border-radius: 9999px;
         background-color: hsla(var(--custom-hue, 151), 25%, 50%, 0.8);
         height: 5px;
-        margin-top: 10px;
-        transform: translateY(5px); /* todo: don't use this */
+        overflow: hidden;
     }
 
     #music-playbar.animate {
@@ -75,58 +164,27 @@
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
+        width: 80%;
         text-align: center;
-    }
-
-    #art {
-        width: 200px;
-        height: auto;
-        max-height: 200px;
-        aspect-ratio: auto;
-        flex-shrink: 0;
-        align-self: center;
-        object-fit: contain;
-        border-radius: 16px;
-        border: 2px solid hsl(var(--custom-hue, 151), 100%, 85%); 
-    }
-
-    #details {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-    }
-
-    #title {
-        font-size: 1.8rem;
-        font-weight: 800;
-        letter-spacing: -0.5px;
-        color: hsl(var(--custom-hue, 151), 100%, 85%);
-    }
-
-    #album {
-        font-size: 1.1rem;
-        opacity: 0.8;
-    }
-
-    #artists {
-        font-size: 1rem;
-        font-weight: 600;
-        opacity: 0.6;
+        font-size: 20px;
+        line-height: 1.4;
     }
 </style>
 {% endblock %}
 {% block content %}
-<div id="song" style="display: none;">
+<div id="song">
     <div id="innersong">
         <img id="art">
         <div id="details">
             <span id="title"></span>
-            <span id="album"></span>
             <span id="artists"></span>
+            <span id="album"></span>
         </div>
     </div>
-    <div id="music-playbar">
-        <div id="music-playbarinner" style="width: 0%;"></div>
+    <div class="playbar-wrap">
+        <div id="music-playbar">
+            <div id="music-playbarinner" style="width: 0%;"></div>
+        </div>
     </div>
 </div>
 <div id="warn">
@@ -135,57 +193,63 @@
 {% endblock %}
 {% block script %}
 <script>
-    const musicPlaybar = document.getElementById("music-playbar")
-    const musicPlaybarInner = document.getElementById("music-playbarinner")
+    const songEl = document.getElementById("song");
+    const warnEl = document.getElementById("warn");
+    const artEl = document.getElementById("art");
+    const titleEl = document.getElementById("title");
+    const albumEl = document.getElementById("album");
+    const artistsEl = document.getElementById("artists");
+    const musicPlaybar = document.getElementById("music-playbar");
+    const musicPlaybarInner = document.getElementById("music-playbarinner");
+
     on("song", (song) => { /* this event is sent by the server */
-        console.log(song)
+        console.log(song);
         if (song == null) {
-            document.getElementById("song").style.display = "none";
-            document.getElementById("warn").style.display = "block";
+            songEl.style.display = "none";
+            warnEl.style.display = "block";
             return;
         }
-        document.getElementById("song").style.display = "flex";
-        document.getElementById("warn").style.display = "none";
-        document.getElementById("title").innerText = song.title;
-        document.getElementById("album").innerText = song.album;
-        document.getElementById("artists").innerText = song.artists;
+        songEl.style.display = "flex";
+        warnEl.style.display = "none";
+        titleEl.innerText = song.title;
+        albumEl.innerText = song.album;
+        artistsEl.innerText = song.artists;
         if (song.art) {
-            document.getElementById("art").src = song.art;
-            document.getElementById("art").hidden = false;
-            document.getElementById("song").style.justifyContent = null;
-            document.getElementById("details").style.textAlign = "left";
-            document.getElementById("details").style.paddingLeft = "20px";
+            artEl.src = song.art;
+            artEl.hidden = false;
+            songEl.classList.remove("no-art");
         } else {
-            document.getElementById("art").hidden = true;
-            document.getElementById("art").src = "";
-            document.getElementById("song").style.justifyContent = "center";
-            document.getElementById("details").style.textAlign = "center";
-            document.getElementById("details").style.paddingLeft = "0px";
+            artEl.hidden = true;
+            artEl.src = "";
+            songEl.classList.add("no-art");
         }
         if (song.title == song.album) {
-            document.getElementById("album").style.display = "none";
+            albumEl.style.display = "none";
         } else {
-            document.getElementById("album").style.display = "block";
+            albumEl.style.display = "block";
         }
-    })
+    });
+
     on("music_playbar_animate", (animate) => {
         if (animate) {
-            musicPlaybar.classList.add("animate")
+            musicPlaybar.classList.add("animate");
         } else {
-            musicPlaybar.classList.remove("animate")
+            musicPlaybar.classList.remove("animate");
         }
-    })
-    send("get", 0)
+    });
+
+    send("get", 0);
+
     window.addEventListener('message', (event) => { /* this message is sent by the clientmod.html script */
-        const rmsg = event.data
-        if (rmsg.cmd == "music") {
+        const rmsg = event.data;
+        if (rmsg && rmsg.cmd == "music") {
             if (rmsg.data[1]) {
-                musicPlaybar.classList.add("playing")
-                musicPlaybarInner.style.width = rmsg.data[0] + "%"
+                musicPlaybar.classList.add("playing");
+                musicPlaybarInner.style.width = rmsg.data[0] + "%";
             } else {
-                musicPlaybar.classList.remove("playing")
+                musicPlaybar.classList.remove("playing");
             }
         }
-    })
+    });
 </script>
 {% endblock %}
