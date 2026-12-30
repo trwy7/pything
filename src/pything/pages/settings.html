@@ -7,11 +7,16 @@
     <style>
         :root {
             --custom-hue: {{ custom_hue }};
-            --panel: rgba(255, 255, 255, 0.08);
-            --panel-strong: rgba(255, 255, 255, 0.12);
-            --border: rgba(255, 255, 255, 0.2);
-            --muted: rgba(255, 255, 255, 0.68);
-            --accent: hsl(var(--custom-hue, 158), 100%, 78%);
+            --bg: hsl(var(--custom-hue, 158), 3%, 10%);
+            --panel: hsl(var(--custom-hue, 158), 3%, 14%);
+            --panel-strong: hsl(var(--custom-hue, 158), 3%, 18%);
+            --input-bg: hsl(var(--custom-hue, 158), 3%, 11%);
+            --border: hsl(var(--custom-hue, 158), 3%, 23%);
+            --text: #f2f2f2;
+            --muted: #a8a8a8;
+            --accent: hsl(var(--custom-hue, 158), 78%, 68%);
+            --accent-bg: hsl(var(--custom-hue, 158), 38%, 24%);
+            --accent-bg-hover: hsl(var(--custom-hue, 158), 42%, 31%);
         }
         * {
             box-sizing: border-box;
@@ -20,8 +25,8 @@
             min-height: 100vh;
             margin: 0;
             padding: 32px clamp(18px, 5vw, 80px) 48px;
-            background: linear-gradient(350deg, #272727, #1f1f1f);
-            color: white;
+            background: var(--bg);
+            color: var(--text);
             font-family: Arial, Helvetica, sans-serif;
         }
         form {
@@ -80,7 +85,7 @@
             padding: 0;
             border: 1px solid var(--border);
             border-radius: 6px;
-            background: rgba(0, 0, 0, 0.22);
+            background: var(--input-bg);
             color: var(--muted);
             cursor: pointer;
             font: inherit;
@@ -112,8 +117,8 @@
             border: 1px solid var(--border);
             border-radius: 6px;
             outline: none;
-            background: rgba(0, 0, 0, 0.22);
-            color: white;
+            background: var(--input-bg);
+            color: var(--text);
             font: inherit;
         }
         .number-setting {
@@ -137,8 +142,8 @@
             box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 45%, transparent);
         }
         select option {
-            background: #272727;
-            color: white;
+            background: var(--panel);
+            color: var(--text);
         }
         input[type="checkbox"] {
             width: 20px;
@@ -160,14 +165,14 @@
             padding: 11px 24px;
             border: 1px solid var(--accent);
             border-radius: 8px;
-            background: hsl(var(--custom-hue, 158), 35%, 28%);
-            color: white;
+            background: var(--accent-bg);
+            color: var(--text);
             cursor: pointer;
             font: inherit;
             font-weight: bold;
         }
         input[type="submit"]:hover {
-            background: hsl(var(--custom-hue, 158), 40%, 36%);
+            background: var(--accent-bg-hover);
         }
         @media (max-width: 560px) {
             .setting {

@@ -78,6 +78,7 @@ def discover_apps() -> dict[str, dict[str, Any]]:
                     "name": manifest.get("name", app_id),
                     "description": manifest.get("description", ""),
                     "core": manifest.get("core", False),
+                    "custom": priority > 0,
                     "default": manifest.get("default", False),
                     "category": manifest.get("category", "uncategorized"),
                     "dependencies": manifest["dependencies"],
