@@ -332,17 +332,34 @@ def on_lock(lock: bool):
     if lock:
         # Turn off screens of all connected carthings
         for serial in get_carthings():
-            run_adb_cmd(serial, ["shell", "supervisorctl stop backlight"])
-            run_adb_cmd(
-                serial, ["shell", "echo 0 > /sys/class/backlight/aml-bl/brightness"]
-            )
+            if serial_cache[serial].device_type == "bridgething":
+                continue  # backlight controlled by bridgething
+            elif serial_cache[serial].device_type == "pything":
+                run_adb_cmd(serial, ["shell", "systemctl stop superbird-als.service"])
+                run_adb_cmd(
+                    serial, ["shell", "echo 0 > /sys/class/backlight/backlight/brightness"]
+                )
+            else:
+                run_adb_cmd(serial, ["shell", "supervisorctl stop backlight"])
+                run_adb_cmd(
+                    serial, ["shell", "echo 0 > /sys/class/backlight/aml-bl/brightness"]
+                )
     else:
         # Turn on screens of all connected carthings
         for serial in get_carthings():
-            run_adb_cmd(
-                serial, ["shell", "echo 240 > /sys/class/backlight/aml-bl/brightness"]
-            )  # this is actually dark, but the backlight service will automatically brighten it again
-            run_adb_cmd(serial, ["shell", "supervisorctl start backlight"])
+            if serial_cache[serial].device_type == "bridgething":
+                continue  # backlight controlled by bridgething
+            elif serial_cache[serial].device_type == "pything":
+                run_adb_cmd(serial, ["shell", "systemctl start superbird-als.service"])
+                run_adb_cmd(
+                    serial,
+                    ["shell", "echo 20 > /sys/class/backlight/backlight/brightness"],
+                )
+            else:
+                run_adb_cmd(
+                    serial, ["shell", "echo 240 > /sys/class/backlight/aml-bl/brightness"]
+                )  # this is actually dark, but the backlight service will automatically brighten it again
+                run_adb_cmd(serial, ["shell", "supervisorctl start backlight"])
 
 
 adb = ensure_adb()
