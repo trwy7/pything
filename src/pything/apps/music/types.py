@@ -1,3 +1,4 @@
+import threading
 import time
 from collections.abc import Callable  # why cant this be in typing :(
 
@@ -73,30 +74,50 @@ class Playback:
         self.playing: bool | None = None
         self.position: int | None = None
         self._position_updated_at = time.monotonic()
+        self._lock = threading.Lock()
         self.listeners: list[Callable] = []
 
     def update(self, song: Song, playing: bool | None, position: int | None):
-        self.song = song
-        self.playing = playing
-        self.position = position
-        self._position_updated_at = time.monotonic()
-        for listener in self.listeners:
+        with self._lock:
+            self.song = song
+            self.playing = playing
+            self.position = position
+            self._position_updated_at = time.monotonic()
+            listeners = list(self.listeners)
+        for listener in listeners:
             listener()
+
+    def current_position(self) -> int | None:
+        """Return the estimated current position in milliseconds."""
+        with self._lock:
+            if self.position is None:
+                return None
+            if not self.song or not self.playing:
+                return self.position
+            elapsed_ms = max(0, int((time.monotonic() - self._position_updated_at) * 1000))
+            pos = self.position + elapsed_ms
+            return min(pos, self.song.duration) if self.song.duration > 0 else pos
 
     def estimate_position(self):
         """Advance the reported position between provider updates."""
-        now = time.monotonic()
-        if self.song and self.playing and self.position is not None:
-            elapsed_ms = int((now - self._position_updated_at) * 1000)
-            self.position = min(self.position + elapsed_ms, self.song.duration)
-        self._position_updated_at = now
+        with self._lock:
+            now = time.monotonic()
+            if self.song and self.playing and self.position is not None:
+                elapsed_ms = max(0, int((now - self._position_updated_at) * 1000))
+                pos = self.position + elapsed_ms
+                self.position = (
+                    min(pos, self.song.duration) if self.song.duration > 0 else pos
+                )
+            self._position_updated_at = now
 
     def reset(self):
-        self.song = None
-        self.playing = None
-        self.position = None
-        self._position_updated_at = time.monotonic()
-        for listener in self.listeners:
+        with self._lock:
+            self.song = None
+            self.playing = None
+            self.position = None
+            self._position_updated_at = time.monotonic()
+            listeners = list(self.listeners)
+        for listener in listeners:
             listener()
 
     def on_update(self, func: Callable):

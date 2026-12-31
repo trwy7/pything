@@ -448,7 +448,7 @@ def on_pb_change():
     if app.should_poll():
         app.logger.debug("Playback changed; sending updated lyrics and music info")
         get_current_lrc()
-        app.send("music", [playback.position, playback.playing])
+        app.send("music", [playback.current_position(), playback.playing])
 
 
 @app.on("open")
@@ -461,7 +461,7 @@ def send_lrc(_):
         current_source if isinstance(lyrics, list) else None,
         to=request.sid,
     )
-    app.send("music", [playback.position, playback.playing])
+    app.send("music", [playback.current_position(), playback.playing], to=request.sid)
 
 
 def parse_lrc(lrc: list[str]) -> list[tuple[int, str]] | list[str]:
