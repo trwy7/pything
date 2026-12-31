@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 import os
 import pathlib
 import platform
@@ -39,8 +40,14 @@ app = App(
 
 adb = False
 
+@dataclass
+class DeviceState:
+    device_type: str | None  # "webapp", "bridgething", "pything", or None
+    initialized: bool = False
+
+
 # Save time so we dont check for the superbird webapp directory every adb pass
-serial_cache = {}
+serial_cache: dict[str, DeviceState] = {}
 adb_path = "adb"
 
 
@@ -152,23 +159,24 @@ def run_adb_query(serial: str, command: list[str], timeout: float = 3) -> str:
 # Make sure we don't run commands on a random device
 def is_carthing_serial(serial: str) -> bool:
     if serial in serial_cache:
-        return serial_cache[serial][0]
+        return serial_cache[serial].device_type is not None
 
     # Combine file/directory checks into one remote command
-    check_cmd = "[ -d /usr/share/qt-superbird-app/webapp/ ] && echo 'webapp' || ([ -f /etc/superbird ] && grep -q 'Bridgething' /etc/superbird && echo 'bridgething')"
+    check_cmd = (
+        "[ -d /usr/share/qt-superbird-app/webapp/ ] && echo 'webapp' "
+        "|| ([ -f /etc/superbird ] && (grep -q 'Bridgething' /etc/superbird && echo 'bridgething' "
+        "|| (grep -qi 'pything' /etc/superbird && echo 'pything')))"
+    )
     result = run_adb_query(serial, ["shell", check_cmd])
 
-    if "webapp" in result:
-        app.logger.debug(f"Found device {serial}")
-        serial_cache[serial] = [True, False, False]
-        return True
-    elif "bridgething" in result:
-        app.logger.debug("Device %s is a superbird (bridgething)", serial)
-        serial_cache[serial] = [True, False, True]
-        return True
+    for device_type in ("webapp", "bridgething", "pything"):
+        if device_type in result:
+            app.logger.debug("Device %s is a superbird (%s)", serial, device_type)
+            serial_cache[serial] = DeviceState(device_type)
+            return True
 
     app.logger.debug("Device %s is not a superbird", serial)
-    serial_cache[serial] = [False, False, False]
+    serial_cache[serial] = DeviceState(None)
     return False
 
 
@@ -201,21 +209,27 @@ def inject_thread():
         connected = get_carthings()
         # Remove disconnected devices
         for serial in list(serial_cache.keys()):
-            if serial not in connected and serial_cache[serial][0]:
+            if serial not in connected and serial_cache[serial].device_type is not None:
                 app.logger.info(f"{serial} disconnected")
                 del serial_cache[serial]
         # Initialize newly connected devices
         for serial in connected:
-            if serial_cache[serial][1]:
+            state = serial_cache[serial]
+            if state.initialized:
                 continue
             run_adb_cmd(serial, ["reverse", "tcp:5192", f"tcp:{PORT}"])
-            if serial_cache[serial][2]:
-                app.logger.debug("No need to push webapp for %s (bridgething)", serial)
-                app.logger.info(
-                    "Bridgething detected for %s, you may want to bookmark http://127.0.0.1:5192?device=bridgething in the browser",
+            if state.device_type in ("bridgething", "pything"):
+                app.logger.debug(
+                    "No need to push webapp for %s (%s)",
                     serial,
+                    state.device_type,
                 )
-                serial_cache[serial][1] = True
+                if state.device_type == "bridgething":
+                    app.logger.info(
+                        "Bridgething detected for %s, you may want to bookmark http://127.0.0.1:5192?device=bridgething in the browser",
+                        serial,
+                    )
+                state.initialized = True
                 continue
             if (
                 run_adb_query(
@@ -228,7 +242,7 @@ def inject_thread():
                 == "exists"
             ):
                 app.logger.debug("No need to repush webapp for %s", serial)
-                serial_cache[serial][1] = True
+                state.initialized = True
                 continue
             run_adb_cmd(serial, ["shell", "supervisorctl stop chromium"])
             restore_ct_webapp(fserial=serial, restart=False)
@@ -242,7 +256,7 @@ def inject_thread():
                 ],
             )
             run_adb_cmd(serial, ["shell", "supervisorctl start chromium"])
-            serial_cache[serial][1] = True
+            state.initialized = True
         time.sleep(2)
 
 
