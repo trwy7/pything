@@ -94,6 +94,15 @@
         font-weight: 800;
         color: hsl(var(--custom-hue, 151), 100%, 85%);
     }
+    body.word-sync #lyrics {
+        font-size: 25px;
+    }
+    body.word-sync .lyric {
+        transition: color 500ms;
+    }
+    body.word-sync .lyric.current {
+        font-size: inherit;
+    }
     .lyric-row.opposite .lyric.current {
         color: hsl(calc(var(--custom-hue, 151) + 90), 70%, 82%);
     }
@@ -109,6 +118,45 @@
     .lyric-background.current {
         display: block;
         color: hsla(var(--custom-hue, 151), 55%, 83%, 0.9);
+    }
+    .lyric-row.current .lyric-word {
+        background-image: linear-gradient(
+            to right,
+            hsl(var(--custom-hue, 151), 100%, 85%) 0%,
+            hsl(var(--custom-hue, 151), 100%, 85%) 50%,
+            hsla(var(--custom-hue, 151), 45%, 85%, 0.42) 50%,
+            hsla(var(--custom-hue, 151), 45%, 85%, 0.42) 100%
+        );
+        background-size: 200% 100%;
+        background-position: 100% 0;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: transparent;
+    }
+    .lyric-row.opposite.current .lyric-word {
+        background-image: linear-gradient(
+            to right,
+            hsl(calc(var(--custom-hue, 151) + 90), 70%, 82%) 0%,
+            hsl(calc(var(--custom-hue, 151) + 90), 70%, 82%) 50%,
+            hsla(calc(var(--custom-hue, 151) + 90), 40%, 82%, 0.42) 50%,
+            hsla(calc(var(--custom-hue, 151) + 90), 40%, 82%, 0.42) 100%
+        );
+    }
+    .lyric-background.current .lyric-word {
+        background-image: linear-gradient(
+            to right,
+            hsla(var(--custom-hue, 151), 55%, 83%, 0.95) 0%,
+            hsla(var(--custom-hue, 151), 55%, 83%, 0.95) 50%,
+            hsla(var(--custom-hue, 151), 25%, 82%, 0.4) 50%,
+            hsla(var(--custom-hue, 151), 25%, 82%, 0.4) 100%
+        );
+        background-size: 200% 100%;
+        background-position: 100% 0;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: transparent;
     }
     body.unsynced .lyric {
         font-size: 25px;
@@ -127,6 +175,9 @@
 <script>
     // copilot territory
     let automove = true;
+    let wordSyncEnabled = {{ 'true' if word_sync else 'false' }};
+    let lastLyricsPayload = null;
+    let syncGeneration = 0;
     let timedLyrics = [];
     let currentIndex = -1;
     let lyricsFrame = null;
@@ -155,6 +206,55 @@
         lyricsInner.style.transform = "translateY(50vh)";
     }
 
+    function updateWordStates(words, parentActive, position) {
+        for (const word of words) {
+            const el = word.el;
+            if (!parentActive) {
+                if (word.state !== null) {
+                    el.style.transition = "none";
+                    el.style.backgroundPosition = "";
+                    word.state = null;
+                    word.animGen = -1;
+                }
+                continue;
+            }
+            const duration = Number.isFinite(word.end) ? word.end - word.time : 0;
+            if (position < word.time) {
+                if (word.state !== "unsung") {
+                    el.style.transition = "none";
+                    el.style.backgroundPosition = "100% 0";
+                    word.state = "unsung";
+                    word.animGen = -1;
+                }
+            } else if (duration <= 0 || position >= word.end) {
+                if (word.state !== "sung") {
+                    el.style.transition = "none";
+                    el.style.backgroundPosition = "0% 0";
+                    word.state = "sung";
+                    word.animGen = -1;
+                }
+            } else {
+                const progress = (position - word.time) / duration;
+                const startPos = `${((1 - progress) * 100).toFixed(2)}% 0`;
+                if (!playing) {
+                    el.style.transition = "none";
+                    el.style.backgroundPosition = startPos;
+                    word.state = "paused";
+                    word.animGen = -1;
+                } else if (word.state !== "active" || word.animGen !== syncGeneration) {
+                    const remaining = Math.max(0, word.end - position);
+                    el.style.transition = "none";
+                    el.style.backgroundPosition = startPos;
+                    void el.offsetWidth;
+                    el.style.transition = `background-position ${remaining}ms linear`;
+                    el.style.backgroundPosition = "0% 0";
+                    word.state = "active";
+                    word.animGen = syncGeneration;
+                }
+            }
+        }
+    }
+
     function setCurrentIndex(nextIndex, position) {
         let refreshActivity = lastAppliedPosition === null || position < lastAppliedPosition;
         if (!refreshActivity) {
@@ -172,11 +272,15 @@
                 const active = line.time <= position && position <= line.end;
                 line.row.classList.toggle("current", active);
                 line.el.classList.toggle("current", active);
+                if (line.words.length) {
+                    updateWordStates(line.words, active, position);
+                }
                 for (const background of line.backgrounds) {
-                    background.el.classList.toggle(
-                        "current",
-                        background.time <= position && position <= background.end
-                    );
+                    const bgActive = background.time <= position && position <= background.end;
+                    background.el.classList.toggle("current", bgActive);
+                    if (background.words.length) {
+                        updateWordStates(background.words, bgActive, position);
+                    }
                 }
             }
             lastAppliedPosition = position;
@@ -192,35 +296,65 @@
         }
     }
 
+    function appendTextOrWords(el, fallbackText, rawWords, defaultStart, defaultEnd) {
+        if (wordSyncEnabled && Array.isArray(rawWords) && rawWords.length) {
+            const words = [];
+            for (const raw of rawWords) {
+                const span = document.createElement("span");
+                span.className = "lyric-word";
+                span.textContent = raw.text || "";
+                el.appendChild(span);
+                if (raw.tail) {
+                    el.appendChild(document.createTextNode(raw.tail));
+                }
+                words.push({
+                    time: raw.time != null ? raw.time : defaultStart,
+                    end: raw.end != null ? raw.end : defaultEnd,
+                    el: span,
+                    state: null,
+                    animGen: -1,
+                });
+            }
+            return words;
+        }
+        el.textContent = normalizeLine(fallbackText || "");
+        return [];
+    }
+
     function appendTimedLine(data, container) {
         const row = document.createElement("div");
         row.className = "lyric-row";
         if (data.opposite) row.classList.add("opposite");
         if (data.speaker) row.dataset.speaker = data.speaker;
 
+        const lineEnd = data.end != null ? data.end : Infinity;
         const span = document.createElement("span");
         span.className = "lyric";
-        span.textContent = normalizeLine(data.text || "");
+        const words = appendTextOrWords(span, data.text, data.words, data.time, lineEnd);
         row.appendChild(span);
 
         const backgrounds = [];
         for (const vocal of data.background || []) {
             const background = document.createElement("span");
             background.className = "lyric-background";
-            background.textContent = normalizeLine(vocal.text || "");
+            const bgStart = vocal.time != null ? vocal.time : data.time;
+            const bgEnd = vocal.end != null ? vocal.end : lineEnd;
+            const bgWords = appendTextOrWords(background, vocal.text, vocal.words, bgStart, bgEnd);
             row.appendChild(background);
             backgrounds.push({
-                time: vocal.time != null ? vocal.time : data.time,
-                end: vocal.end != null ? vocal.end : (data.end != null ? data.end : Infinity),
+                time: bgStart,
+                end: bgEnd,
                 el: background,
+                words: bgWords,
             });
         }
         container.appendChild(row);
         timedLyrics.push({
             time: data.time,
-            end: data.end != null ? data.end : Infinity,
+            end: lineEnd,
             row,
             el: span,
+            words,
             backgrounds,
         });
     }
@@ -243,7 +377,9 @@
         return ans;
     }
 
-    on("lyrics", (lyr) => {
+    function renderLyrics(lyr) {
+        lastLyricsPayload = lyr;
+        syncGeneration += 1;
         if (lyricsFrame !== null) {
             clearTimeout(lyricsFrame);
             lyricsFrame = null;
@@ -255,6 +391,7 @@
         automove = true;
         currentIndex = -1;
         document.body.classList.remove("unsynced");
+        document.body.classList.remove("word-sync");
         resetLyricsPosition();
 
         if (typeof lyr === "string") {
@@ -263,6 +400,7 @@
             lyricsInner.style.display = "none";
             return;
         }
+        if (!Array.isArray(lyr)) return;
         statusDiv.style.display = "none";
         lyricsInner.style.display = "flex";
         const fragment = document.createDocumentFragment();
@@ -294,9 +432,17 @@
             const line = timedLyrics[i];
             timedBoundaries.push(line.time);
             if (Number.isFinite(line.end)) timedBoundaries.push(line.end + 1);
+            for (const word of line.words) {
+                timedBoundaries.push(word.time);
+                if (Number.isFinite(word.end)) timedBoundaries.push(word.end + 1);
+            }
             for (const background of line.backgrounds) {
                 timedBoundaries.push(background.time);
                 if (Number.isFinite(background.end)) timedBoundaries.push(background.end + 1);
+                for (const word of background.words) {
+                    timedBoundaries.push(word.time);
+                    if (Number.isFinite(word.end)) timedBoundaries.push(word.end + 1);
+                }
             }
         }
         timedBoundaries.sort((a, b) => a - b);
@@ -304,17 +450,34 @@
         if (!automove) {
             document.body.classList.add("unsynced");
         } else if (timedLyrics.length) {
+            const hasWordSync = timedLyrics.some(
+                (line) => line.words.length || line.backgrounds.some((bg) => bg.words.length)
+            );
+            document.body.classList.toggle("word-sync", wordSyncEnabled && hasWordSync);
             const now = performance.now();
             const effectivePos = basePos + (playing ? (now - lastSyncTs) : 0);
             setCurrentIndex(findCurrentIndexByTime(effectivePos), effectivePos);
         }
         scheduleLyricsTick();
+    }
+
+    on("word_sync", (enabled) => {
+        const next = Boolean(enabled);
+        if (next === wordSyncEnabled) return;
+        wordSyncEnabled = next;
+        if (lastLyricsPayload !== null) {
+            renderLyrics(lastLyricsPayload);
+        }
     });
+
+    on("lyrics", renderLyrics);
 
     on("music", (tpos) => {
         basePos = tpos[0];
         playing = tpos[1];
         lastSyncTs = performance.now();
+        syncGeneration += 1;
+        lastAppliedPosition = null;
 
         if (automove && timedLyrics.length) {
             const idx = findCurrentIndexByTime(basePos);

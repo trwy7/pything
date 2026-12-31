@@ -13,6 +13,7 @@ app = App(
     [
         StringSetting("base_url", "LRCLIB base URL", "https://lrclib.net"),
         BooleanSetting("lrcred", "Use lrc.red for lyrics", False),
+        BooleanSetting("word_sync", "Use word/syllable synced lyrics (lrc.red)", False),
         BooleanSetting("showattribution", "Show attribution for lyrics", True),
     ]
 )
@@ -36,7 +37,15 @@ def launch():
     return render_template(
         f"{app.dirname}/pages/lyrics.html",
         show_attribution=app.settings["showattribution"].get_value(),
+        word_sync=app.settings["word_sync"].get_value(),
     )
+
+
+@app.on_setting_update
+@app.on_setting_modify
+def on_setting_change(changed: dict[str, object]):
+    if "word_sync" in changed:
+        app.send("word_sync", bool(changed["word_sync"]))
 
 
 def _ttml_time(value: str) -> int:
@@ -90,8 +99,54 @@ def _element_times(element) -> tuple[int | None, int | None]:
     return min(starts, default=None), max(ends, default=None)
 
 
+def _extract_timed_words(
+    element,
+    default_end: int | None = None,
+    skip_background: bool = False,
+) -> list[dict]:
+    """Extract timed word/syllable spans from a TTML element, preserving spacing."""
+    words: list[dict] = []
+
+    def walk(node):
+        for child in node:
+            if skip_background and _is_background(child):
+                continue
+            begin_attr = _xml_attr(child, "begin")
+            end_attr = _xml_attr(child, "end")
+            if begin_attr is not None:
+                try:
+                    start = _ttml_time(begin_attr)
+                    end = _ttml_time(end_attr) if end_attr is not None else default_end
+                except ValueError:
+                    walk(child)
+                    continue
+                word_text = _element_text(child, skip_background=skip_background)
+                if word_text:
+                    tail = re.sub(r"\s+", " ", child.tail or "")
+                    words.append(
+                        {
+                            "time": start,
+                            "end": end,
+                            "text": word_text,
+                            "tail": tail,
+                        }
+                    )
+            else:
+                walk(child)
+
+    walk(element)
+    if words:
+        words[-1]["tail"] = ""
+    for i, word in enumerate(words):
+        if word["end"] is None:
+            word["end"] = (
+                words[i + 1]["time"] if i + 1 < len(words) else default_end
+            )
+    return words
+
+
 def _parse_lrcred_ttml(content: bytes) -> list[dict]:
-    """Parse timed TTML lines, retaining speaker and concurrent background vocals."""
+    """Parse timed TTML lines, retaining speaker, word timings, and background vocals."""
     root = ET.fromstring(content)
     body = next(
         (node for node in root.iter() if node.tag.rsplit("}", 1)[-1] == "body"), root
@@ -116,6 +171,9 @@ def _parse_lrcred_ttml(content: bytes) -> list[dict]:
                 else line_end
             )
             text = _element_text(paragraph, skip_background=True)
+            words = _extract_timed_words(
+                paragraph, default_end=line_end, skip_background=True
+            )
             agent = _xml_attr(paragraph, "agent") or div_agent
             backgrounds = []
 
@@ -130,15 +188,20 @@ def _parse_lrcred_ttml(content: bytes) -> list[dict]:
                         bg_text = _element_text(child)
                         if bg_text:
                             bg_start, bg_end = _element_times(child)
+                            resolved_end = (
+                                bg_end if bg_end is not None else default_end
+                            )
+                            bg_words = _extract_timed_words(
+                                child, default_end=resolved_end
+                            )
                             backgrounds.append(
                                 {
                                     "time": bg_start
                                     if bg_start is not None
                                     else default_start,
-                                    "end": bg_end
-                                    if bg_end is not None
-                                    else default_end,
+                                    "end": resolved_end,
                                     "text": bg_text,
+                                    "words": bg_words,
                                 }
                             )
                     else:
@@ -157,6 +220,7 @@ def _parse_lrcred_ttml(content: bytes) -> list[dict]:
                     "time": line_start,
                     "end": line_end,
                     "text": text,
+                    "words": words,
                     "speaker": agent,
                     "opposite": agent in {"v2", "v2000"},
                     "background": backgrounds,
@@ -455,6 +519,7 @@ def on_pb_change():
 def send_lrc(_):
     app.logger.debug("Client connected; sending current lyrics and music info")
     lyrics = get_current_lrc()
+    app.send("word_sync", bool(app.settings["word_sync"].get_value()), to=request.sid)
     app.send("lyrics", lyrics, to=request.sid)
     app.send(
         "attribution",
