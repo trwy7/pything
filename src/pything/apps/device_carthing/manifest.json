@@ -7,5 +7,6 @@
   "dependencies": {
     "optional": ["locker"]
   },
-  "default": true
+  "default": true,
+  "icon": "mdi:devices"
 }

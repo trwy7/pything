@@ -7,5 +7,6 @@
   "requirements": ["openrgb-python==0.3.8"],
   "dependencies": {
     "required": ["customizer"]
-  }
+  },
+  "icon": "mdi:lightbulb"
 }

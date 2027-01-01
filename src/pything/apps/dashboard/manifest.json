@@ -5,5 +5,6 @@
   "core": true,
   "codeowners": ["@trwy7"],
   "category": "core",
-  "default": true
+  "default": true,
+  "icon": "mdi:dashboard"
 }

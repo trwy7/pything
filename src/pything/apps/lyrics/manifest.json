@@ -7,5 +7,6 @@
   "requirements": ["requests==2.32.5"],
   "dependencies": {
     "required": ["music"]
-  }
+  },
+  "icon": "mdi:lyrics"
 }

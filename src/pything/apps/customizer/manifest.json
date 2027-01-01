@@ -4,5 +4,6 @@
   "description": "Provides UI customization options.",
   "codeowners": ["@trwy7"],
   "category": "core",
-  "default": true
+  "default": true,
+  "icon": "mdi:palette"
 }

@@ -8,5 +8,6 @@
   "requirements-linux": ["dbus-next==0.2.3"],
   "dependencies": {
     "required": ["music"]
-  }
+  },
+  "icon": "mdi:library_music"
 }

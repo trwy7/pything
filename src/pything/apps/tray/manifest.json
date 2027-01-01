@@ -9,5 +9,6 @@
   "requirements-windows": ["darkdetect==0.8.0"],
   "requirements-darwin": ["darkdetect[macos-listener]==0.8.0"],
   "core": true,
-  "default": true
+  "default": true,
+  "icon": "mdi:desktop_windows"
 }
