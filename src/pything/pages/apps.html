@@ -146,6 +146,7 @@
         .dependency-required-by { margin-top: 5px; color: #f0c475; }
         .message { margin-top: 5px; color: var(--danger); font-size: 0.9rem; }
         .app-id { display: block; color: var(--muted); font-size: 0.9rem; }
+        .app-title .app-id { display: inline; font-size: 0.8rem; }
         .custom-app-section { width: 100%; max-width: 900px; margin: 34px auto 0; }
         .custom-app-section h2 { margin-bottom: 12px; }
         .custom-apps {
@@ -313,6 +314,7 @@
                     <span class="app-title">
                         {{ app_icon(app) }}
                         <strong>{{ app.name }}</strong>
+                        <span class="app-id">{{ app.id }}</span>
                         {% if app.core %}<span class="badge badge-core">Core</span>{% endif %}
                         {% if app.custom %}<span class="badge badge-custom">Custom</span>{% endif %}
                     </span>

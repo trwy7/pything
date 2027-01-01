@@ -79,6 +79,12 @@
             align-items: center;
             gap: 8px;
         }
+        .app-id {
+            margin-left: auto;
+            color: var(--muted);
+            font-size: 0.75rem;
+            font-weight: normal;
+        }
         #apps > h2:first-of-type {
             margin-top: 0;
         }
@@ -308,6 +314,7 @@
                             <img class="app-icon" src="{{ app.icon }}" alt="{{ app.display_name }}">
                         {% endif %}
                         {{app.display_name}}
+                        <span class="app-id">{{app.id}}</span>
                     </h3>
                     <div class="settings">
                         {% for setting in app.settings.values() %}
