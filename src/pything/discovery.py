@@ -84,6 +84,7 @@ def discover_apps() -> dict[str, dict[str, Any]]:
                     "dependencies": manifest["dependencies"],
                     "directory": app_dir,
                     "version": manifest.get("version"),
+                    "icon": manifest.get("icon", "mdi:info"),
                 }
                 priorities[app_id] = priority
 

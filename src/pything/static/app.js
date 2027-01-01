@@ -27,8 +27,14 @@ window.addEventListener('message', (event) => {
     }
 })
 // Signal to the client that we are ready
-document.addEventListener("DOMContentLoaded", (event) => {
-    sendToClient("loaded", 1)
+window.addEventListener("load", () => {
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+            sendToClient("loaded", 1);
+        });
+    } else {
+        sendToClient("loaded", 1);
+    }
 });
 // Utilities
 document.addEventListener('keydown', function(event) {

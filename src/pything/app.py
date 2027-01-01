@@ -42,6 +42,7 @@ class App:
             dir (str): The directory of the app.
             dirname (str): The name of the app's directory.
             custom (bool): Whether the app is loaded from either custom-app directory.
+            icon (str): The icon for the app, either a Material Design Icon name (mdi:icon) or a URL relative to the app directory (/static/icon.svg).
             cache_dir (Path): The cache directory for the app. Use for files that can be deleted individually at any time, as windows may aggressively delete files in the cache directory when low on disk space, even while running.
             data_dir (Path): The data directory for the app. Use for files that are needed for the app to function, like a database, binary dependency, or other large files.
             config_dir (Path): The configuration directory for the app. Only use for data that cannot be stored in a setting, like a database or other large files.
@@ -94,6 +95,13 @@ class App:
         self.display_name: str = manifest["name"]
         self.category: str = manifest["category"]
         self.version: int = int(manifest.get("version", 0))
+        self.icon: str = manifest.get("icon", "mdi:info") # mdi: or url relative to the app path
+        if self.icon.startswith("/"):
+            self.icon = "/apps/" + self.id + self.icon
+        elif not self.icon.startswith("mdi:"):
+            raise RuntimeError(
+                f"Manifest for app directory '{self.dir}' has invalid icon '{self.icon}', must be a Material Design Icon name (mdi:icon) or a URL relative to the app directory (/static/icon.svg)"
+            )
         self.update_manifest_url: str | None = manifest.get("update_manifest_url")
         state.apps[self.id] = self
         self.logger: logging.Logger = logging.getLogger("pything.app." + self.id)
