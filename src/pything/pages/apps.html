@@ -58,6 +58,39 @@
         }
         .setting:hover { background: var(--panel-strong); }
         .settinglabel { margin-right: 20px; color: var(--muted); }
+        @font-face {
+            font-family: 'Material Symbols Rounded';
+            src: url('/static/fonts/MaterialSymbolsRounded.woff2') format('woff2');
+            font-weight: 100 700;
+            font-style: normal;
+            font-display: block;
+        }
+        .material-symbols-rounded {
+            font-family: 'Material Symbols Rounded';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .app-icon {
+            height: 20px;
+            width: auto;
+            font-size: 20px;
+            line-height: 1;
+            object-fit: contain;
+            flex-shrink: 0;
+            color: var(--text);
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+        }
         .app-title {
             display: flex;
             flex-wrap: wrap;
@@ -193,6 +226,15 @@
     </style>
 </head>
 <body>
+    {% macro app_icon(app) %}
+        {% if app.icon.startswith('mdi:') %}
+            <span class="material-symbols-rounded app-icon">{{ app.icon[4:] }}</span>
+        {% elif app.icon.startswith('/') and app.enabled %}
+            <img class="app-icon" src="/apps/{{ app.id }}{{ app.icon }}" alt="{{ app.name }}">
+        {% elif app.icon.startswith('/') %}
+            <span class="material-symbols-rounded app-icon">info</span>
+        {% endif %}
+    {% endmacro %}
     <h1><center>PYThing Apps</center></h1>
     {% if request.args.get("from") == "dashboard" %}
     <a href="/apps/dashboard/launch"><center>Back to dashboard</center></a>
@@ -206,6 +248,7 @@
             <div class="setting">
                 <span class="settinglabel">
                     <span class="app-title">
+                        {{ app_icon(app) }}
                         <strong>{{ app.name }}</strong>
                         {% if app.core %}<span class="badge badge-core">Core</span>{% endif %}
                         {% if app.custom %}<span class="badge badge-custom">Custom</span>{% endif %}
@@ -271,6 +314,7 @@
             <div class="custom-app">
                 <span>
                     <span class="app-title">
+                        {{ app_icon(app) }}
                         <strong>{{ app.name }}</strong>
                         {% if app.core %}<span class="badge badge-core">Core</span>{% endif %}
                         {% if app.source %}<span class="badge badge-bundled" title="Bundled with PYThing">Bundled</span>{% endif %}

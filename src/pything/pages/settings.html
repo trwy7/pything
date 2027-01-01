@@ -42,6 +42,43 @@
             color: var(--accent);
             font-size: 1.25rem;
         }
+        @font-face {
+            font-family: 'Material Symbols Rounded';
+            src: url('/static/fonts/MaterialSymbolsRounded.woff2') format('woff2');
+            font-weight: 100 700;
+            font-style: normal;
+            font-display: block;
+        }
+        .material-symbols-rounded {
+            font-family: 'Material Symbols Rounded';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 24px;
+            line-height: 1;
+            letter-spacing: normal;
+            text-transform: none;
+            display: inline-block;
+            white-space: nowrap;
+            word-wrap: normal;
+            direction: ltr;
+            font-feature-settings: 'liga';
+            -webkit-font-smoothing: antialiased;
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .app-icon {
+            height: 22px;
+            width: auto;
+            font-size: 22px;
+            line-height: 1;
+            object-fit: contain;
+            flex-shrink: 0;
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        h3 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
         #apps > h2:first-of-type {
             margin-top: 0;
         }
@@ -203,7 +240,14 @@
             {% for app in iapps %}
                 {% if app.settings | length > 0 %}
                 <div id="app-{{app.id}}" data-app-id="{{app.id}}" data-setting-modify="{{ 'true' if app.settingmodifylisteners else 'false' }}">
-                    <h3>{{app.display_name}}</h3>
+                    <h3>
+                        {% if app.icon.startswith('mdi:') %}
+                            <span class="material-symbols-rounded app-icon">{{ app.icon[4:] }}</span>
+                        {% elif app.icon.startswith('/') %}
+                            <img class="app-icon" src="{{ app.icon }}" alt="{{ app.display_name }}">
+                        {% endif %}
+                        {{app.display_name}}
+                    </h3>
                     <div class="settings">
                         {% for setting in app.settings.values() %}
                             {% if not setting.hidden %}
