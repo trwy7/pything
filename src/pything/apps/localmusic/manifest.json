@@ -9,5 +9,6 @@
   "dependencies": {
     "required": ["music"]
   },
+  "default": true,
   "icon": "mdi:library_music"
 }

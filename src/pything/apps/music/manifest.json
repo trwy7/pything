@@ -8,5 +8,6 @@
   "dependencies": {
     "optional": ["customizer"]
   },
+  "default": true,
   "icon": "mdi:music_note"
 }
