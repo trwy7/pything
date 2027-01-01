@@ -63,7 +63,7 @@
 </style>
 {% endblock %}
 {% block content %}
-<h1 onclick="window.location.href = '/apps/dashboard/settings'">Apps</h1>
+<h1 onclick="fetch('/apps/dashboard/settings')">Apps</h1>
 <div id="divider"></div>
 {% set visible_apps = apps.values() | selectattr('hidden', 'false') | rejectattr('id', 'equalto', app.id) | list %}
 {% if visible_apps | length == 0 %}
