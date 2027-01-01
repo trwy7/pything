@@ -4,7 +4,7 @@ from pything.settings import IntegerSetting
 
 app = App(
     [
-        IntegerSetting("hue", "App hue", 151, min_value=0, max_value=360, unit="°"),
+        IntegerSetting("hue", "Default hue", 151, min_value=0, max_value=360, unit="°"),
         IntegerSetting(
             "bgrotation",
             "Background rotation",
@@ -24,7 +24,7 @@ app = App(
         IntegerSetting(
             "backgroundsattop",
             "Background top saturation",
-            35,
+            30,
             min_value=0,
             max_value=100,
             unit="%",
@@ -32,7 +32,7 @@ app = App(
         IntegerSetting(
             "backgroundlightbottom",
             "Background bottom lightness",
-            57,
+            20,
             min_value=0,
             max_value=100,
             unit="%",
@@ -40,7 +40,7 @@ app = App(
         IntegerSetting(
             "backgroundsatbottom",
             "Background bottom saturation",
-            8,
+            25,
             min_value=0,
             max_value=100,
             unit="%",
