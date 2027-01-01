@@ -127,12 +127,10 @@ socket.on("changeframe", (frame) => {
     } else {
         currentApp = null;
     }
-    setTimeout(() => {
-        document.getElementById("appframe").src = frame;
-        appChangeListeners.forEach((listener) => {
-            listener(currentApp); // notify listeners before changing the frame
-        });
-    }, 500);
+    document.getElementById("appframe").src = frame;
+    appChangeListeners.forEach((listener) => {
+        listener(currentApp); // notify listeners before changing the frame
+    });
 
 })
 socket.on("shutdown", () => {
