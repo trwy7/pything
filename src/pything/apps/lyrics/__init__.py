@@ -9,27 +9,23 @@ from pything.app import App
 from pything.settings import BooleanSetting, StringSetting
 from pything.web import render_template, request
 
+from .lyricsfile import LyricsfileError, parse_lyricsfile
+
+# WARNING: a lot of the lyricsparsing code in this app is AI generated
+
 app = App(
     [
         StringSetting("base_url", "LRCLIB base URL", "https://lrclib.net"),
         BooleanSetting("lrcred", "Use lrc.red for lyrics", False),
-        BooleanSetting("word_sync", "Use word/syllable synced lyrics (lrc.red)", False),
+        BooleanSetting("word_sync", "Use word/syllable synced lyrics", False),
         BooleanSetting("showattribution", "Show attribution for lyrics", True),
     ]
 )
 USER_AGENT = "PYThingLyrics/1.0 ( https://github.com/trwy7/pything )"
-current_lrc: (
-    tuple[str, list[tuple[int, str]]]
-    | tuple[str, list[str]]
-    | tuple[str, list[dict]]
-    | tuple[str, str]
-) = ("", "")
+current_lrc: tuple[str, list[str]] | tuple[str, list[dict]] | tuple[str, str] = ("", "")
 current_source: str | None = None
 attempt_again = False
 get_lrc_lock = Lock()
-bpre = re.compile(
-    r"\[(?P<min>[0-9]{1,2}):(?P<sec>[0-9]{1,2})\.(?P<ms>[0-9]{2,3})\](?P<line>.*)"
-)
 
 
 @app.blueprint.route("/launch")
@@ -302,7 +298,7 @@ def _send_lyrics(lyrics, source: str | None = None, to=None):
     app.send("attribution", source, to=to)
 
 
-def get_current_lrc() -> list[tuple[int, str]] | list[str] | list[dict] | str:
+def get_current_lrc() -> list[str] | list[dict] | str:
     global current_lrc, current_source, attempt_again
     cpbs = playback.song  # should avoid race conditions
     if not cpbs:
@@ -488,18 +484,50 @@ def get_current_lrc() -> list[tuple[int, str]] | list[str] | list[dict] | str:
                 return message
         app.logger.debug("Parsing LRCLIB response for '%s'", cpbs.title)
         data = match if match is not None else req.json()
-        if data.get("syncedLyrics"):
-            app.logger.debug("Found synced lyrics for song '%s'", cpbs.title)
-            lyr = parse_lrc(data["syncedLyrics"].splitlines())
-        elif data.get("plainLyrics"):
-            app.logger.debug("Found plain lyrics for song '%s'", cpbs.title)
-            lyr = data["plainLyrics"].splitlines()
-        else:
-            lyr = "Song is instrumental"
-        if isinstance(lyr, list):
-            app.logger.debug(
-                "Parsed %d lyric lines from LRCLIB for '%s'", len(lyr), cpbs.title
+        raw_lyricsfile = data.get("lyricsfile")
+        if not isinstance(raw_lyricsfile, str) or not raw_lyricsfile.strip():
+            app.logger.warning(
+                "LRCLIB response for '%s' by '%s' did not include a lyricsfile",
+                cpbs.title,
+                cpbs.artists[0].name,
             )
+            lyr: list[str] | list[dict] | str = (
+                f"No lyricsfile returned for '{cpbs.title}' by '{cpbs.artists[0].name}'"
+            )
+        else:
+            try:
+                parsed = parse_lyricsfile(raw_lyricsfile)
+            except LyricsfileError as exc:
+                app.logger.warning(
+                    "Failed to parse LRCLIB lyricsfile for '%s' by '%s': %s",
+                    cpbs.title,
+                    cpbs.artists[0].name,
+                    exc,
+                )
+                lyr = f"Failed to parse lyrics for '{cpbs.title}' by '{cpbs.artists[0].name}'"
+            else:
+                for warning in parsed.warnings:
+                    app.logger.debug(
+                        "Lyricsfile warning for '%s': %s", cpbs.title, warning
+                    )
+                if parsed.kind == "instrumental":
+                    app.logger.debug("Track '%s' is instrumental", cpbs.title)
+                    lyr = "Song is instrumental"
+                elif parsed.kind == "plain":
+                    app.logger.debug(
+                        "Parsed %d plain lyric lines from LRCLIB for '%s'",
+                        len(parsed.plain),
+                        cpbs.title,
+                    )
+                    lyr = parsed.plain
+                else:
+                    app.logger.debug(
+                        "Parsed %d %s lyric lines from LRCLIB for '%s'",
+                        len(parsed.lines),
+                        parsed.kind,
+                        cpbs.title,
+                    )
+                    lyr = parsed.lines
         if playback.song and cpbs.id == playback.song.id:
             current_lrc = (cpbs.id, lyr)
             current_source = "lrclib.net" if isinstance(lyr, list) else None
@@ -527,22 +555,3 @@ def send_lrc(_):
         to=request.sid,
     )
     app.send("music", [playback.current_position(), playback.playing], to=request.sid)
-
-
-def parse_lrc(lrc: list[str]) -> list[tuple[int, str]] | list[str]:
-    nlrc = []
-    for line in lrc:
-        if line.strip() == "":
-            continue
-        res = re.fullmatch(bpre, line.strip())
-        if res == None:
-            app.logger.warning("Could not match line: %s", line)
-            continue
-        tms = res.group("ms")
-        ms = ((60 * int(res.group("min"))) + int(res.group("sec"))) * 1000 + int(
-            tms
-        ) * (10 if len(tms) == 2 else 1)
-        nlrc.append((ms, res.group("line").strip()))
-    if nlrc and all(timestamp == 0 for timestamp, _ in nlrc):
-        return [line for _, line in nlrc]
-    return nlrc
