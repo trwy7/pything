@@ -236,9 +236,7 @@
         {% endif %}
     {% endmacro %}
     <h1><center>PYThing Apps</center></h1>
-    {% if request.args.get("from") == "dashboard" %}
-    <a href="/apps/dashboard/launch"><center>Back to dashboard</center></a>
-    {% else %}
+    {% if request.args.get("from") != "dashboard" %}
     <a href="/settings"><center>Back to Settings</center></a>
     {% endif %}
     <form method="POST" id="apps-form">
@@ -302,6 +300,7 @@
     </script>
     </form>
 
+    {% if request.args.get("from") != "dashboard" %}
     <section class="custom-app-section">
         <h2>Custom apps</h2>
         <form class="upload-form" action="/customapps/upload" method="post" enctype="multipart/form-data">
@@ -352,5 +351,6 @@
             });
         });
     </script>
+    {% endif %}
 </body>
 </html>
