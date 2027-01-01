@@ -6,23 +6,27 @@
             document.documentElement.style.setProperty("--custom-hue", rmsg.data.hue)
             document.documentElement.style.setProperty(
                 "--custom-bg-rotation",
-                `${rmsg.data.bgrotation}deg`
+                `${rmsg.data.background_rotation}deg`
             );
             document.documentElement.style.setProperty(
                 "--custom-bg-light-top",
-                `${rmsg.data.backgroundlighttop}%`
+                `${rmsg.data.background_light_top}%`
             );
             document.documentElement.style.setProperty(
                 "--custom-bg-sat-top",
-                `${rmsg.data.backgroundsattop}%`
+                `${rmsg.data.background_sat_top}%`
             );
             document.documentElement.style.setProperty(
                 "--custom-bg-light-bottom",
-                `${rmsg.data.backgroundlightbottom}%`
+                `${rmsg.data.background_light_bottom}%`
             );
             document.documentElement.style.setProperty(
                 "--custom-bg-sat-bottom",
-                `${rmsg.data.backgroundsatbottom}%`
+                `${rmsg.data.background_sat_bottom}%`
+            );
+            document.documentElement.style.setProperty(
+                "--custom-font-rounding",
+                `${rmsg.data.font_rounding}`
             );
         }
     })

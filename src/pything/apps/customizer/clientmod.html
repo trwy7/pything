@@ -23,6 +23,7 @@
         background_sat_top: 35,
         background_light_bottom: 57,
         background_sat_bottom: 8,
+        font_rounding: 50,
     };
 
     function sendAccent() {
@@ -35,7 +36,8 @@
         background_light_top,
         background_sat_top,
         background_light_bottom,
-        background_sat_bottom
+        background_sat_bottom,
+        font_rounding
     ) {
         document.documentElement.style.setProperty("--custom-hue", hue);
         document.documentElement.style.setProperty(
@@ -58,6 +60,10 @@
             "--custom-bg-sat-bottom",
             `${background_sat_bottom}%`
         );
+        document.documentElement.style.setProperty(
+            "--custom-font-rounding",
+            `${font_rounding}`
+        );
 
         customizer_current = {
             hue,
@@ -66,13 +72,14 @@
             background_sat_top,
             background_light_bottom,
             background_sat_bottom,
+            font_rounding,
         };
         sendAccent();
     }
 
     socket.on("customizer", (h) => {
         console.log("Customizer (clientmod): Got colors: ", h);
-        setAccent(h[0], h[1], h[2], h[3], h[4], h[5]);
+        setAccent(h[0], h[1], h[2], h[3], h[4], h[5], h[6]);
     });
 
     socket.on("connect", () => {

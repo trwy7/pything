@@ -45,6 +45,14 @@ app = App(
             max_value=100,
             unit="%",
         ),
+        IntegerSetting(
+            "fontrounding",
+            "Default font rounding",
+            50,
+            min_value=0,
+            max_value=100,
+            unit="%",
+        ),
     ],
 )
 
@@ -54,7 +62,7 @@ temp_background_light_top = app.settings["backgroundlighttop"].get_value()
 temp_background_sat_top = app.settings["backgroundsattop"].get_value()
 temp_background_light_bottom = app.settings["backgroundlightbottom"].get_value()
 temp_background_sat_bottom = app.settings["backgroundsatbottom"].get_value()
-
+temp_font_rounding = app.settings["fontrounding"].get_value()
 
 @app.on_setting_update
 @app.on_setting_modify
@@ -65,6 +73,7 @@ def send_accent(changed: dict[str, object]):
         temp_background_sat_top, \
         temp_background_light_bottom, \
         temp_background_sat_bottom, \
+        temp_font_rounding, \
         temp_bgrotation
     app.logger.debug("Customizer settings changed: %s", changed)
     if "hue" in changed:
@@ -79,6 +88,8 @@ def send_accent(changed: dict[str, object]):
         temp_background_light_bottom = changed["backgroundlightbottom"]
     if "backgroundsatbottom" in changed:
         temp_background_sat_bottom = changed["backgroundsatbottom"]
+    if "fontrounding" in changed:
+        temp_font_rounding = changed["fontrounding"]
     send = [
         temp_accent,
         temp_bgrotation,
@@ -86,6 +97,7 @@ def send_accent(changed: dict[str, object]):
         temp_background_sat_top,
         temp_background_light_bottom,
         temp_background_sat_bottom,
+        temp_font_rounding,
     ]
     socket.emit("customizer", send)
     app.broadcast(
