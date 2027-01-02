@@ -171,7 +171,7 @@ class Client:
     def __init__(self, sid: str, conn: WSConnection) -> None:
         self.sid = sid
         self.conn = conn
-        self.app = "dashboard"
+        self.app = state.DEFAULT_APP
         state.clients[sid] = self
 
     def change_app(self, app: App | str) -> None:

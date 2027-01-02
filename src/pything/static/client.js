@@ -60,7 +60,7 @@ function hideApp(msg="") {
     document.getElementById("loadanim").innerText = msg
 }
 function unhideApp() {
-    if (!socket.connected || apphidden) {
+    if (!socket.connected || !apphidden) {
         return;
     }
     apphidden = false;

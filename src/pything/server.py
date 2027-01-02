@@ -102,6 +102,15 @@ class Handler(BaseHTTPRequestHandler):
         state.logger.debug("Client %s connected", sid)
         # Push server time immediately, like the old connect handler did.
         conn.send_json({"event": "dt", "args": [datetime.datetime.now().isoformat()]})
+        # Check if the default app exists
+        if state.DEFAULT_APP not in state.apps:
+            state.logger.warning(
+                "Default app '%s' not found; falling back to 'dashboard'",
+                state.DEFAULT_APP,
+            )
+            state.DEFAULT_APP = "dashboard" # hacky
+        # Open the default app
+        client.change_app(state.DEFAULT_APP)
         _run_ws_connection(rfile, wfile, client)
 
     # -- normal HTTP --------------------------------------------------------

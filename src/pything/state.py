@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 truststore.inject_into_ssl()
 
 DEVMODE = os.environ.get("DEV") == "true"
+DEFAULT_APP = os.environ.get("LAUNCH", "dashboard")
 DEVAPPS = os.environ.get("DEV", "").split(",") if not DEVMODE else []
 
 # OS specific paths
