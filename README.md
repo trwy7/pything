@@ -42,7 +42,7 @@ All app settings can be configured from http://127.0.0.1:5192/settings.
 
 If you have a Car Thing, it should be detected automatically on a supported firmware. Three firmwares are supported at this time:
 
-- [superbird-pything](https://terbium.app/?manifest=https%3A%2F%2Fpything.trwy.net%2Fmanifest.json&channel=stable)(Recommended)
+- [superbird-pything](https://terbium.app/?manifest=https%3A%2F%2Fpything.trwy.net%2Fmanifest.json&channel=stable) (Recommended)
     - Boots into PYThing automatically when launched
     - Everything works
     - Should be faster then the other two
