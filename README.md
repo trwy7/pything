@@ -30,13 +30,25 @@ The web UI is visible at http://127.0.0.1:5192.
 
 All app settings can be configured from http://127.0.0.1:5192/settings.
 
-### Using the Car Thing
+If you have a Car Thing, flash it with [this firmware](https://terbium.app/?manifest=https%3A%2F%2Fpything.trwy.net%2Fmanifest.json&channel=stable), it's super easy and will guide you through installing it. Don't worry, you can flash it back anytime from [here](https://terbium.app).
 
-If you have a Car Thing, it should be detected automatically on a supported firmware. Two firmwares are supported at this time:
+> [!INFO]  
+> A custom firmware is required for the Car Thing to connect, if you would like to pick a different firmware, see below.
 
-- [Thing Labs](https://thingify.tools/firmware/P3QZbZIDWnp5m_azQFQqP/Sn_vBLpPfJjic6DZtCj6k) (Recommended for just PYThing)
+<details>
+   <summary>
+      <h4>Supported firmwares</h4>
+   </summary>
+
+If you have a Car Thing, it should be detected automatically on a supported firmware. Three firmwares are supported at this time:
+
+- [superbird-pything](https://terbium.app/?manifest=https%3A%2F%2Fpything.trwy.net%2Fmanifest.json&channel=stable)(Recommended)
     - Boots into PYThing automatically when launched
     - Everything works
+    - Should be faster then the other two
+- [Thing Labs](https://thingify.tools/firmware/P3QZbZIDWnp5m_azQFQqP/Sn_vBLpPfJjic6DZtCj6k)
+    - Boots into PYThing automatically when launched
+    - Most things work
     - You may need to flash the `*_norndis` image if you have problems the first time
 - [Bridgething](https://bridgething.com/)
     - You must open the browser app and open `http://127.0.0.1:5192?device=bridgething` on every boot
@@ -47,6 +59,8 @@ If you have a Car Thing, it should be detected automatically on a supported firm
 Firmware can be flashed from [Terbium](https://terbium.app/). The Thing Labs firmware needs to be downloaded manually from the site linked above.
 > [!IMPORTANT]  
 > `Factory Reset to Spotify` in Terbium is NOT the same as the Thing Labs firmware, you must use the local archive option.
+</details>
+
 <details>
    <summary>
       <h2>❓ Troubleshooting</h2>
