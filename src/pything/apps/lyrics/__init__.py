@@ -17,7 +17,7 @@ app = App(
     [
         StringSetting("base_url", "LRCLIB base URL", "https://lrclib.net"),
         BooleanSetting("lrcred", "Use lrc.red for lyrics", False),
-        BooleanSetting("word_sync", "Use word/syllable synced lyrics", False),
+        BooleanSetting("word_sync", "Use word/syllable synced lyrics", True),
         BooleanSetting("showattribution", "Show attribution for lyrics", True),
     ]
 )
