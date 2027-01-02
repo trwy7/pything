@@ -49,17 +49,21 @@ const socket = {
     },
 };
 socket._connect();
-
+var apphidden = true;
 const appFrame = document.getElementById("appframe")
 function hideApp(msg="") {
-    document.getElementById("loadanim").classList.remove("load")
-    document.getElementById("loadanim").classList.add("reload")
+    if (!apphidden) {
+        apphidden = true;
+        document.getElementById("loadanim").classList.remove("load")
+        document.getElementById("loadanim").classList.add("reload")
+    }
     document.getElementById("loadanim").innerText = msg
 }
 function unhideApp() {
-    if (!socket.connected) {
+    if (!socket.connected || apphidden) {
         return;
     }
+    apphidden = false;
     document.getElementById("loadanim").classList.remove("reload")
     document.getElementById("loadanim").classList.add("load")
 }
@@ -92,7 +96,6 @@ window.addEventListener('message', (event) => {
 })
 socket.on("connect", () => {
     console.log("Connected to server");
-    document.getElementById("appframe").src = "/apps/dashboard/launch";
 });
 var reloadinterval = null
 socket.on("disconnect", () => {
