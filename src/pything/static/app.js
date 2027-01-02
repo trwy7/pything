@@ -26,17 +26,8 @@ window.addEventListener('message', (event) => {
             break;
     }
 })
-// Signal to the client that we are ready
-window.addEventListener("load", () => {
-    if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => {
-            sendToClient("loaded", 1);
-        });
-    } else {
-        sendToClient("loaded", 1);
-    }
-});
 // Utilities
+let skip_auto_app_load = false
 document.addEventListener('keydown', function(event) {
     event.preventDefault();
     if (event.key === 'm') {
