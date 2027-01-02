@@ -59,6 +59,11 @@
         flex-direction: column;
         box-sizing: border-box;
     }
+    #lyrics.no-transition,
+    #lyrics.no-transition .lyric-row,
+    #lyrics.no-transition .lyric {
+        transition: none !important;
+    }
     .lyric-row {
         display: flex;
         flex-direction: column;
@@ -172,7 +177,7 @@
 {% endblock %}
 {% block script %}
 <script>
-    // copilot territory
+    // ai territory
     let automove = true;
     let wordSyncEnabled = {{ 'true' if word_sync else 'false' }};
     let lastLyricsPayload = null;
@@ -182,6 +187,9 @@
     let lyricsFrame = null;
     let timedBoundaries = [];
     let lastAppliedPosition = null;
+    let skipNextTransition = true;
+    let hasSentLoaded = false;
+    skip_auto_app_load = true; // we do this ourself when the lyrics load
 
     let basePos = 0;              // last reported position from "music"
     let playing = false;
@@ -203,6 +211,26 @@
 
     function resetLyricsPosition() {
         lyricsInner.style.transform = "translateY(50vh)";
+    }
+
+    function withoutTransitions(fn) {
+        lyricsInner.classList.add("no-transition");
+        fn();
+        void lyricsInner.offsetHeight;
+        lyricsInner.classList.remove("no-transition");
+    }
+
+    function notifyLoaded() {
+        if (hasSentLoaded) return;
+        hasSentLoaded = true;
+        const send = () => {
+            setTimeout(() => sendToClient("loaded", 1), 200);
+        };
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(send);
+        } else {
+            send();
+        }
     }
 
     function updateWordStates(words, parentActive, position) {
@@ -376,9 +404,10 @@
         return ans;
     }
 
-    function renderLyrics(lyr) {
+    function renderLyrics(lyr, expectMusicSync = true) {
         lastLyricsPayload = lyr;
         syncGeneration += 1;
+        skipNextTransition = expectMusicSync;
         if (lyricsFrame !== null) {
             clearTimeout(lyricsFrame);
             lyricsFrame = null;
@@ -391,12 +420,13 @@
         currentIndex = -1;
         document.body.classList.remove("unsynced");
         document.body.classList.remove("word-sync");
-        resetLyricsPosition();
+        withoutTransitions(resetLyricsPosition);
 
         if (typeof lyr === "string") {
             statusDiv.innerText = lyr;
             statusDiv.style.display = "block";
             lyricsInner.style.display = "none";
+            notifyLoaded();
             return;
         }
         if (!Array.isArray(lyr)) return;
@@ -455,9 +485,14 @@
             document.body.classList.toggle("word-sync", wordSyncEnabled && hasWordSync);
             const now = performance.now();
             const effectivePos = basePos + (playing ? (now - lastSyncTs) : 0);
-            setCurrentIndex(findCurrentIndexByTime(effectivePos), effectivePos);
+            withoutTransitions(() => {
+                setCurrentIndex(findCurrentIndexByTime(effectivePos), effectivePos);
+            });
         }
         scheduleLyricsTick();
+        if (!automove || !timedLyrics.length || !expectMusicSync) {
+            notifyLoaded();
+        }
     }
 
     on("word_sync", (enabled) => {
@@ -465,11 +500,11 @@
         if (next === wordSyncEnabled) return;
         wordSyncEnabled = next;
         if (lastLyricsPayload !== null) {
-            renderLyrics(lastLyricsPayload);
+            renderLyrics(lastLyricsPayload, false);
         }
     });
 
-    on("lyrics", renderLyrics);
+    on("lyrics", (lyr) => renderLyrics(lyr, true));
 
     on("music", (tpos) => {
         basePos = tpos[0];
@@ -480,7 +515,13 @@
 
         if (automove && timedLyrics.length) {
             const idx = findCurrentIndexByTime(basePos);
-            setCurrentIndex(idx, basePos);
+            if (skipNextTransition) {
+                withoutTransitions(() => setCurrentIndex(idx, basePos));
+                skipNextTransition = false;
+                notifyLoaded();
+            } else {
+                setCurrentIndex(idx, basePos);
+            }
         }
         scheduleLyricsTick();
     });
