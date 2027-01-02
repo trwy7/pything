@@ -78,6 +78,7 @@
 {% endblock %}
 {% block script %}
 <script>
+    skip_auto_app_load = true;
     on("upd", (payload) => {
         document.getElementById("ram-percent").innerText = payload.rp + "%"
         document.getElementById("ram-used").innerText = `${payload.ru}/${payload.rt}`
@@ -88,6 +89,7 @@
         document.getElementById("dsk-r").innerText = payload.dskrr + "/s"
         document.getElementById("dsk-w").innerText = payload.dskwr + "/s"
         document.getElementById("dsk-rwt").innerText = payload.dskrt + "/" + payload.dskwt
+        sendToClient("loaded", 1);
     })
 </script>
 {% endblock %}
