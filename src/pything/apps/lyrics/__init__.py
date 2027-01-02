@@ -542,6 +542,11 @@ def on_pb_change():
         get_current_lrc()
         app.send("music", [playback.current_position(), playback.playing])
 
+@app.on("updatepb")
+def resync_pb(_):
+    if app.should_poll():
+        app.logger.debug("Client requested playback update; sending music info")
+        app.send("music", [playback.current_position(), playback.playing], to=request.sid)
 
 @app.on("open")
 def send_lrc(_):

@@ -517,5 +517,9 @@
         }
     }
     send("open", 0);
+    setTimeout(() => send("updatepb"), 500); // really stupid way of making sure lyrics stay synced
+    setTimeout(() => send("updatepb"), 1000);
+    setTimeout(() => send("updatepb"), 1500);
+    setInterval(() => send("updatepb"), 10000);
 </script>
 {% endblock %}
